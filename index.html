@@ -1,0 +1,350 @@
+﻿<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>EDU QUIZ – Tự tạo · Tự học · Cùng chia sẻ</title>
+<style>
+:root{--blue:#2457c5;--navy:#172b4d;--bg:#f4f7fc;--line:#e2e8f0;--muted:#64748b;--green:#16845b;--red:#c2414b}
+*{box-sizing:border-box}body{margin:0;font:16px/1.5 system-ui,-apple-system,Segoe UI,Roboto,Arial;color:#1e293b;background:var(--bg)}
+header{background:linear-gradient(120deg,#173c91,#3478db);color:white;padding:22px max(20px,calc((100% - 1120px)/2));}
+.brand{font-size:27px;font-weight:800;letter-spacing:.4px}.tag{opacity:.9}
+.wrap{max-width:1120px;margin:22px auto;padding:0 16px}.nav{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:18px}
+button,.btn{border:0;border-radius:10px;padding:11px 15px;background:var(--blue);color:#fff;font-weight:650;cursor:pointer;font-size:15px}
+button.secondary,.btn.secondary{background:#e8eefb;color:#244a9d}button.ghost{background:#f1f5f9;color:#334155}button.danger{background:#fff0f0;color:#b42332}
+button:disabled{opacity:.45;cursor:not-allowed}.nav button{padding:16px 8px;background:white;color:#243b63;border:1px solid var(--line);box-shadow:0 2px 8px #142b4d08}
+.nav button.active{background:#eaf1ff;border:2px solid #4a76d1;color:#1e4da7}
+.panel{background:white;border:1px solid var(--line);border-radius:16px;padding:22px;box-shadow:0 5px 20px #142b4d08;margin-bottom:16px}
+h1,h2,h3{margin:0 0 12px;color:var(--navy)}h1{font-size:24px}h2{font-size:20px}
+.sub{color:var(--muted);margin-top:-4px;margin-bottom:18px}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.field{display:flex;flex-direction:column;gap:6px;margin:10px 0}.field label{font-weight:650;font-size:14px}
+input,select,textarea{width:100%;border:1px solid #cbd5e1;border-radius:9px;padding:11px 12px;font:inherit;background:white;color:#1e293b}
+textarea{min-height:86px;resize:vertical}.row{display:flex;gap:9px;align-items:center;flex-wrap:wrap}.between{display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap}
+.card{border:1px solid var(--line);border-radius:12px;padding:15px;margin:12px 0;background:#fff}.pill{display:inline-block;background:#edf3ff;color:#2854a5;border-radius:30px;padding:3px 9px;font-size:12px;font-weight:700}
+.pill.ok{background:#dcfce7;color:#15803d}.pill.warn{background:#fef3c7;color:#b45309}
+.muted{color:var(--muted);font-size:14px}.empty{text-align:center;padding:35px 10px;color:var(--muted)}
+.option{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--line);border-radius:9px;margin:8px 0;cursor:pointer;text-align:left}
+.option:hover{background:#f7faff}
+.option input[type=radio]{width:auto;margin:0;flex-shrink:0}
+.correct{border-color:#41a77d;background:#edfff6}.wrong{border-color:#df747b;background:#fff1f1}
+.qhead{font-weight:700;margin-bottom:8px}.hidden{display:none!important}.stats{display:flex;gap:12px;flex-wrap:wrap}.stat{background:#f5f8ff;border-radius:10px;padding:10px 14px;min-width:110px}
+hr{border:0;border-top:1px solid var(--line);margin:18px 0}.notice{background:#fff8e8;border:1px solid #f4dfaa;border-radius:10px;padding:12px;color:#79551a}
+footer{text-align:center;color:var(--muted);padding:22px;font-size:13px}
+@media(max-width:700px){.nav{grid-template-columns:repeat(2,1fr)}.grid{grid-template-columns:1fr}.panel{padding:16px}.brand{font-size:23px}}
+</style>
+</head>
+<body>
+<header><div class="brand">✦ EDU QUIZ</div><div class="tag">Tự tạo – Tự học – Cùng chia sẻ - NDU - PD86</div></header>
+<div class="wrap">
+<nav class="nav">
+<button data-page="create" class="active">✚ Tạo bộ ôn tập</button>
+<button data-page="practice">▶ Vào ôn tập</button>
+<button data-page="mine">▣ Bộ của tôi</button>
+<button data-page="shared">↗ Bộ được chia sẻ</button>
+</nav>
+<main id="app"></main>
+</div>
+<footer>EDU QUIZ · Ứng dụng ôn tập học tập · Dữ liệu độc lập được lưu trên thiết bị này . Design: PD86.NDU</footer>
+<script>
+(()=>{
+const $=s=>document.querySelector(s), app=$("#app");
+const KEY="edu_quiz_sets_v1";
+let sets=load(), page="create", editing=null, draft=[], current=null, answers={}, submitted=false;
+
+function load(){try{return JSON.parse(localStorage.getItem(KEY)||"[]")}catch{return []}}
+function save(){localStorage.setItem(KEY,JSON.stringify(sets))}
+function id(){return "qz_"+Date.now().toString(36)+Math.random().toString(36).slice(2,6)}
+function esc(s=""){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+function nav(p){page=p;document.querySelectorAll(".nav button").forEach(b=>b.classList.toggle("active",b.dataset.page===p));render()}
+document.querySelectorAll(".nav button").forEach(b=>b.onclick=()=>nav(b.dataset.page));
+function typeLabel(t){return ({mcq:"Trắc nghiệm",tf:"Đúng / Sai",fill:"Điền từ",match:"Kéo thả / Ghép cặp"})[t]||t}
+function render(){if(page==="create")createPage();if(page==="mine")minePage();if(page==="shared")sharedPage();if(page==="practice")practicePage()}
+
+function createPage(){
+if(!editing && !draft.length){draft=[]}
+app.innerHTML=`<section class="panel"><h1>${editing?"Chỉnh sửa bộ ôn tập":"Tạo bộ ôn tập mới"}</h1><p class="sub">Tạo bộ câu hỏi kết hợp nhiều dạng, sau đó lưu trên thiết bị hoặc xuất tệp để chia sẻ.</p>
+<div class="grid"><div class="field"><label>Tên bộ ôn tập *</label><input id="title" placeholder="Ví dụ: Ôn tập KHTN 7 - Học kì I"></div><div class="field"><label>Môn học / Chủ đề</label><input id="subject" placeholder="KHTN, Tin học, Toán..."></div></div>
+<div class="field"><label>Mô tả</label><textarea id="desc" placeholder="Giới thiệu ngắn về bộ câu hỏi"></textarea></div>
+<div class="between"><h2>Danh sách câu hỏi</h2><span class="pill" id="qcount">0 câu</span></div>
+<div id="questions"></div>
+<div class="row"><button id="add">＋ Thêm câu hỏi</button><button class="secondary" id="sample">Thêm câu mẫu</button><button class="secondary" id="importDocx">📥 Nhập từ Word (.docx)</button><input type="file" id="docxFile" accept=".docx" class="hidden"></div>
+<p class="muted">Hỗ trợ tự động nhận diện đáp án đúng từ file Word nếu đáp án được <b>tô đậm</b>, <u>gạch chân</u>, đổi màu chữ, tô sáng hoặc đánh dấu sao (*A.).</p><hr>
+<div class="row"><button id="save">${editing?"Lưu thay đổi":"Lưu bộ ôn tập"}</button><button class="secondary" id="exportDraft">Lưu và xuất tệp JSON</button><button class="ghost" id="cancel">Hủy</button></div></section>`;
+$("#title").value=editing?.title||"";$("#subject").value=editing?.subject||"";$("#desc").value=editing?.desc||"";
+drawQuestions();
+
+$("#add").onclick=()=>{draft.push(newQuestion("mcq"));drawQuestions()};
+$("#importDocx").onclick=()=>$("#docxFile").click();
+$("#docxFile").onchange=async e=>{
+  try{
+    let result=await readDocxQuestions(e.target.files[0]);
+    if(!result.questions.length)throw Error("Không tìm thấy câu trắc nghiệm A–D theo cấu trúc nhận diện được.");
+    if(!$("#title").value.trim() && result.docTitle) $("#title").value = result.docTitle;
+    if(!$("#desc").value.trim() && result.docDesc) $("#desc").value = result.docDesc;
+    draft.push(...result.questions);
+    drawQuestions();
+    alert("Đã nhập thành công " + result.questions.length + " câu hỏi từ Word!\n• Tự động nhận diện đáp án: " + result.detectedCount + "/" + result.questions.length + " câu.\n" + result.note);
+  }catch(err){
+    alert("Không thể nhập file Word: "+err.message);
+  }
+  e.target.value="";
+};
+$("#sample").onclick=()=>{draft.push({id:id(),type:"mcq",text:"Thành phần nào là bộ não của máy tính?",options:["CPU","Màn hình","Bàn phím","Chuột"],correct:0,explain:"CPU thực hiện xử lý các lệnh và dữ liệu."});drawQuestions()};
+$("#save").onclick=()=>saveDraft(false);
+$("#exportDraft").onclick=()=>saveDraft(true);
+$("#cancel").onclick=()=>{editing=null;draft=[];nav("mine")};
+}
+
+function newQuestion(type){return {id:id(),type,text:"",options:type==="mcq"?["","","",""]:[],correct:null,explain:"",statements:type==="tf"?[{text:"",correct:true}]:[],blanks:type==="fill"?[""]:[],pairs:type==="match"?[{left:"",right:""}]:[]}}
+
+function drawQuestions(){
+$("#qcount").textContent=draft.length+" câu";
+$("#questions").innerHTML=draft.map((q,i)=>`<div class="card" data-q="${i}">
+<div class="between">
+  <div><strong>Câu ${i+1}</strong> ${q.type==="mcq"?(q.correct!==null && q.correct!==undefined && q.correct!==""?`<span class="pill ok">Đã chọn đáp án ${"ABCD"[q.correct]}</span>`:`<span class="pill warn">Chưa có đáp án</span>`):""}</div>
+  <button class="danger" data-del="${i}">Xóa câu</button>
+</div>
+<div class="field"><label>Dạng câu hỏi</label><select data-type="${i}"><option value="mcq" ${q.type==="mcq"?"selected":""}>Trắc nghiệm A, B, C, D</option><option value="tf" ${q.type==="tf"?"selected":""}>Đúng / Sai</option><option value="fill" ${q.type==="fill"?"selected":""}>Điền từ thích hợp</option><option value="match" ${q.type==="match"?"selected":""}>Kéo thả / Ghép cặp / Sắp xếp</option></select></div>
+<div class="field"><label>Nội dung câu hỏi *</label><textarea data-text="${i}" placeholder="Nhập nội dung câu hỏi">${esc(q.text)}</textarea></div>
+<div data-editor="${i}">${editor(q,i)}</div>
+<div class="field"><label>Giải thích / Gợi ý (không bắt buộc)</label><input data-explain="${i}" value="${esc(q.explain||"")}" placeholder="Giải thích đáp án..."></div></div>`).join("");
+$("#questions").querySelectorAll("[data-del]").forEach(b=>b.onclick=()=>{draft.splice(+b.dataset.del,1);drawQuestions()});
+$("#questions").querySelectorAll("[data-type]").forEach(s=>s.onchange=()=>{const i=+s.dataset.type;draft[i]=newQuestion(s.value);drawQuestions()});
+}
+
+function editor(q,i){
+if(q.type==="mcq")return `<div class="grid">${q.options.map((o,j)=>`<div class="field"><label>Đáp án ${"ABCD"[j]}</label><input data-opt="${i},${j}" value="${esc(o)}"></div>`).join("")}</div><div class="field"><label>Đáp án đúng</label><select data-correct="${i}"><option value="">-- Chọn đáp án đúng --</option>${q.options.map((o,j)=>`<option value="${j}" ${q.correct===j?"selected":""}>${"ABCD"[j]}</option>`).join("")}</select></div>`;
+if(q.type==="tf")return `<p class="muted">Thêm các nhận định và chọn Đúng hoặc Sai cho từng nhận định.</p>${(q.statements||[]).map((s,j)=>`<div class="grid"><div class="field"><label>Nhận định ${j+1}</label><input data-st="${i},${j}" value="${esc(s.text)}"></div><div class="field"><label>Kết quả</label><select data-stc="${i},${j}"><option value="true" ${s.correct?"selected":""}>Đúng</option><option value="false" ${!s.correct?"selected":""}>Sai</option></select></div></div>`).join("")}<button class="secondary" data-addst="${i}">＋ Thêm nhận định</button>`;
+if(q.type==="fill")return `<p class="muted">Mỗi ô là một đáp án chấp nhận. Người học điền lần lượt theo thứ tự.</p>${(q.blanks||[]).map((b,j)=>`<div class="field"><label>Đáp án chỗ trống ${j+1}</label><input data-blank="${i},${j}" value="${esc(b)}" placeholder="Từ hoặc cụm từ đúng"></div>`).join("")}<button class="secondary" data-addblank="${i}">＋ Thêm chỗ trống</button>`;
+return `<p class="muted">Người học ghép cột trái với cột phải theo thứ tự tương ứng. Nhập mỗi cặp một dòng.</p>${(q.pairs||[]).map((p,j)=>`<div class="grid"><div class="field"><label>Cột trái ${j+1}</label><input data-left="${i},${j}" value="${esc(p.left)}"></div><div class="field"><label>Cột phải tương ứng</label><input data-right="${i},${j}" value="${esc(p.right)}"></div></div>`).join("")}<button class="secondary" data-addpair="${i}">＋ Thêm cặp</button>`;
+}
+
+document.addEventListener("input",e=>{
+let d=e.target.dataset;
+if(d.text!==undefined)draft[+d.text].text=e.target.value;
+if(d.explain!==undefined)draft[+d.explain].explain=e.target.value;
+if(d.opt){let [i,j]=d.opt.split(",").map(Number);draft[i].options[j]=e.target.value}
+if(d.st){let [i,j]=d.st.split(",").map(Number);draft[i].statements[j].text=e.target.value}
+if(d.blank){let [i,j]=d.blank.split(",").map(Number);draft[i].blanks[j]=e.target.value}
+if(d.left){let [i,j]=d.left.split(",").map(Number);draft[i].pairs[j].left=e.target.value}
+if(d.right){let [i,j]=d.right.split(",").map(Number);draft[i].pairs[j].right=e.target.value}
+});
+
+document.addEventListener("change",e=>{
+let d=e.target.dataset;
+if(d.correct!==undefined){
+  draft[+d.correct].correct=e.target.value===""?null:+e.target.value;
+  drawQuestions();
+}
+if(d.stc){let [i,j]=d.stc.split(",").map(Number);draft[i].statements[j].correct=e.target.value==="true"}
+});
+
+document.addEventListener("click",e=>{
+let d=e.target.dataset;
+if(d.addst!==undefined){draft[+d.addst].statements.push({text:"",correct:true});drawQuestions()}
+if(d.addblank!==undefined){draft[+d.addblank].blanks.push("");drawQuestions()}
+if(d.addpair!==undefined){draft[+d.addpair].pairs.push({left:"",right:""});drawQuestions()}
+});
+
+function saveDraft(exportFile){
+const title=$("#title").value.trim();if(!title){alert("Vui lòng nhập tên bộ ôn tập.");return}
+if(!draft.length){alert("Vui lòng thêm ít nhất một câu hỏi.");return}
+for(let [i,q] of draft.entries()){if(!q.text.trim()){alert("Vui lòng nhập nội dung câu "+(i+1));return}
+if(q.type==="mcq"&&(q.options.some(x=>!x.trim())||q.correct===null||q.correct===undefined||q.correct==="")){alert("Vui lòng nhập đủ 4 phương án và chọn đáp án đúng ở câu "+(i+1));return}
+if(q.type==="tf"&&(!q.statements.length||q.statements.some(x=>!x.text.trim()))){alert("Vui lòng nhập đủ nhận định ở câu "+(i+1));return}
+if(q.type==="fill"&&(!q.blanks.length||q.blanks.some(x=>!x.trim()))){alert("Vui lòng nhập đáp án ở câu "+(i+1));return}
+if(q.type==="match"&&(!q.pairs.length||q.pairs.some(x=>!x.left.trim()||!x.right.trim()))){alert("Vui lòng nhập đủ cặp ở câu "+(i+1));return}}
+let obj={id:editing?.id||id(),title,subject:$("#subject").value.trim(),desc:$("#desc").value.trim(),questions:draft,updated:new Date().toISOString()};
+if(editing){sets=sets.map(s=>s.id===editing.id?obj:s)}else sets.unshift(obj);
+save();editing=null;draft=[];
+if(exportFile)download(obj);
+alert("Đã lưu bộ ôn tập trên thiết bị.");nav("mine")
+}
+
+function download(obj){let blob=new Blob([JSON.stringify(obj,null,2)],{type:"application/json"}),a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=(obj.title||"bo-on-tap").replace(/[^\p{L}\p{N}_-]+/gu,"_")+".json";a.click();URL.revokeObjectURL(a.href)}
+
+function minePage(){app.innerHTML=`<section class="panel"><div class="between"><div><h1>Bộ của tôi</h1><p class="sub">Các bộ ôn tập đã lưu trên thiết bị này.</p></div><div class="row"><button id="new">＋ Tạo bộ mới</button><button class="secondary" id="import">Nhập tệp JSON</button><input type="file" id="file" accept=".json,application/json" class="hidden"></div></div><div id="list"></div></section>`;$("#new").onclick=()=>{editing=null;draft=[];nav("create")};$("#import").onclick=()=>$("#file").click();$("#file").onchange=e=>importFile(e.target.files[0]);$("#list").innerHTML=sets.length?sets.map(s=>setCard(s,true)).join(""):`<div class="empty">Chưa có bộ ôn tập nào.<br>Hãy tạo bộ đầu tiên của bạn.</div>`;wireCards()}
+
+function sharedPage(){app.innerHTML=`<section class="panel"><h1>Bộ được chia sẻ</h1><p class="sub">Mở bộ ôn tập do người khác gửi bằng tệp JSON. Bạn cũng có thể xuất bộ của mình để chia sẻ.</p><div class="notice">Phiên bản hiện tại chia sẻ bằng tệp JSON, không cần tài khoản hoặc máy chủ. Kho trực tuyến dùng chung sẽ được kích hoạt sau khi cấu hình dịch vụ đám mây.</div><div class="row" style="margin-top:16px"><button id="pick">＋ Mở tệp được chia sẻ</button><input type="file" id="sharedfile" accept=".json,application/json" class="hidden"></div><div id="list" style="margin-top:15px">${sets.length?sets.map(s=>setCard(s,false)).join(""):`<div class="empty">Chưa có bộ nào trên thiết bị. Hãy nhập tệp được chia sẻ.</div>`}</div></section>`;$("#pick").onclick=()=>$("#sharedfile").click();$("#sharedfile").onchange=e=>importFile(e.target.files[0],true);wireCards()}
+
+function setCard(s,owned){return `<div class="card"><div class="between"><div><h3>${esc(s.title)}</h3><div class="muted">${esc(s.subject||"Chưa phân loại")} · ${(s.questions||[]).length} câu</div></div><span class="pill">${owned?"Của tôi":"Đã nhập"}</span></div><p>${esc(s.desc||"")}</p><div class="row"><button data-play="${s.id}">▶ Ôn tập</button><button class="secondary" data-export="${s.id}">Xuất tệp</button>${owned?`<button class="secondary" data-edit="${s.id}">Sửa</button><button class="danger" data-delete="${s.id}">Xóa</button>`:""}</div></div>`}
+
+function wireCards(){document.querySelectorAll("[data-play]").forEach(b=>b.onclick=()=>start(b.dataset.play));document.querySelectorAll("[data-export]").forEach(b=>b.onclick=()=>download(sets.find(s=>s.id===b.dataset.export)));document.querySelectorAll("[data-edit]").forEach(b=>b.onclick=()=>{editing=sets.find(s=>s.id===b.dataset.edit);draft=JSON.parse(JSON.stringify(editing.questions));nav("create")});document.querySelectorAll("[data-delete]").forEach(b=>b.onclick=()=>{if(confirm("Xóa bộ ôn tập này?")){sets=sets.filter(s=>s.id!==b.dataset.delete);save();render()}})}
+
+function importFile(file,shared=false){if(!file)return;let r=new FileReader();r.onload=()=>{try{let x=JSON.parse(r.result);if(!x.title||!Array.isArray(x.questions))throw Error();x.id=id();sets.unshift(x);save();alert("Đã nhập bộ ôn tập.");nav(shared?"shared":"mine")}catch{alert("Tệp không đúng định dạng EDU QUIZ.")}};r.readAsText(file)}
+
+function start(setid){current=sets.find(s=>s.id===setid);if(!current)return;answers={};submitted=false;page="practice";document.querySelectorAll(".nav button").forEach(b=>b.classList.toggle("active",b.dataset.page==="practice"));practicePage()}
+
+function practicePage(){if(!current){app.innerHTML=`<section class="panel"><h1>Vào ôn tập</h1><p class="sub">Chọn một bộ trong danh sách của bạn hoặc nhập tệp được chia sẻ.</p>${sets.length?sets.map(s=>`<div class="card between"><div><strong>${esc(s.title)}</strong><div class="muted">${s.questions.length} câu · ${esc(s.subject||"")}</div></div><button data-start="${s.id}">Bắt đầu</button></div>`).join(""):`<div class="empty">Chưa có bộ ôn tập. Hãy tạo mới hoặc nhập tệp JSON trong mục “Bộ của tôi”.</div>`}</section>`;document.querySelectorAll("[data-start]").forEach(b=>b.onclick=()=>start(b.dataset.start));return}
+let qs=current.questions;app.innerHTML=`<section class="panel"><div class="between"><div><h1>${esc(current.title)}</h1><p class="sub">${esc(current.subject||"")} · ${qs.length} câu hỏi</p></div><button class="ghost" id="back">← Danh sách bộ</button></div>${submitted?resultHTML(qs):qs.map((q,i)=>questionHTML(q,i)).join("")}<div class="row" style="margin-top:18px">${submitted?`<button id="retry">↻ Làm lại toàn bộ</button><button class="secondary" id="wrongOnly">Ôn câu sai</button>`:`<button id="submit">Nộp bài và xem kết quả</button>`}</div></section>`;
+$("#back").onclick=()=>{current=null;practicePage()};if(!submitted)wireAnswerInputs();else{$("#retry").onclick=()=>{answers={};submitted=false;practicePage()};$("#wrongOnly").onclick=()=>{let wrong=qs.filter((q,i)=>!isCorrect(q,answers[i]));current={...current,questions:wrong};answers={};submitted=false;practicePage()}}
+if(!submitted)$("#submit").onclick=()=>{submitted=true;practicePage()}
+}
+
+function questionHTML(q,i){
+let body="";
+if(q.type==="mcq")body=q.options.map((o,j)=>`<label class="option"><input type="radio" name="a${i}" value="${j}"><span><strong>${"ABCD"[j]}.</strong> ${esc(o)}</span></label>`).join("");
+if(q.type==="tf")body=q.statements.map((s,j)=>`<div class="grid"><div>${esc(s.text)}</div><select data-answer="${i},${j}"><option value="">Chọn</option><option value="true">Đúng</option><option value="false">Sai</option></select></div>`).join("");
+if(q.type==="fill")body=q.blanks.map((b,j)=>`<div class="field"><label>Chỗ trống ${j+1}</label><input data-answer="${i},${j}" placeholder="Nhập đáp án"></div>`).join("");
+if(q.type==="match")body=q.pairs.map((p,j)=>`<div class="grid"><div class="card">${esc(p.left)}</div><div class="field"><label>Ghép với</label><select data-answer="${i},${j}"><option value="">Chọn đáp án</option>${q.pairs.map((x,k)=>`<option value="${k}">${esc(x.right)}</option>`).join("")}</select></div></div>`).join("");
+return `<div class="card"><div class="qhead">Câu ${i+1}. ${esc(q.text)} <span class="pill">${typeLabel(q.type)}</span></div>${body}</div>`
+}
+
+function wireAnswerInputs(){document.querySelectorAll('input[type=radio]').forEach(x=>x.onchange=()=>answers[+x.name.slice(1)]=+x.value);document.querySelectorAll("[data-answer]").forEach(x=>x.onchange=()=>{let [i,j]=x.dataset.answer.split(",").map(Number);(answers[i]??=[])[j]=x.value})}
+
+function isCorrect(q,a){if(a===undefined)return false;if(q.type==="mcq")return a===q.correct;if(q.type==="tf")return q.statements.every((s,j)=>a[j]===String(s.correct));if(q.type==="fill")return q.blanks.every((b,j)=>(a[j]||"").trim().toLocaleLowerCase("vi")===b.trim().toLocaleLowerCase("vi"));if(q.type==="match")return q.pairs.every((p,j)=>a[j]===String(j));return false}
+
+function resultHTML(qs){let score=0;qs.forEach((q,i)=>{if(isCorrect(q,answers[i]))score++});return `<div class="stats"><div class="stat"><strong>${score}/${qs.length}</strong><div class="muted">Số câu đúng</div></div><div class="stat"><strong>${Math.round(score/qs.length*100)}%</strong><div class="muted">Tỷ lệ đúng</div></div></div><hr>${qs.map((q,i)=>{let ok=isCorrect(q,answers[i]);return `<div class="card ${ok?"correct":"wrong"}"><div class="between"><strong>Câu ${i+1}</strong><span class="pill">${ok?"Đúng":"Chưa đúng"}</span></div><div>${esc(q.text)}</div><div class="muted">${esc(q.explain||"")}</div>${!ok?`<div class="muted">Đáp án: ${answerText(q)}</div>`:""}</div>`}).join("")}`}
+
+function answerText(q){if(q.type==="mcq")return "ABCD"[q.correct]+". "+q.options[q.correct];if(q.type==="tf")return q.statements.map(s=>s.text+": "+(s.correct?"Đúng":"Sai")).join("; ");if(q.type==="fill")return q.blanks.join(" / ");return q.pairs.map(p=>p.left+" → "+p.right).join("; ")}
+
+// === HÀM ĐỌC WORD (.DOCX) VÀ TỰ ĐỘNG NHẬN DIỆN ĐÁP ÁN TÔ ĐẬM / GẠCH CHÂN / ĐỔI MÀU / DẤU * ===
+async function readDocxQuestions(file){
+ if(!file)throw Error("Chưa chọn tệp.");
+ if(!file.name.toLowerCase().endsWith(".docx"))throw Error("Chỉ hỗ trợ tệp .docx.");
+ const buf=await file.arrayBuffer(), dv=new DataView(buf), u8=new Uint8Array(buf);
+ let eocd=-1;for(let i=u8.length-22;i>=Math.max(0,u8.length-65558);i--){if(dv.getUint32(i,true)===0x06054b50){eocd=i;break}}
+ if(eocd<0)throw Error("Tệp Word không đúng định dạng ZIP/DOCX.");
+ let cdOffset=dv.getUint32(eocd+16,true), cdSize=dv.getUint32(eocd+12,true), pos=cdOffset, xml=null;
+ while(pos<cdOffset+cdSize){
+  if(dv.getUint32(pos,true)!==0x02014b50)break;
+  const method=dv.getUint16(pos+10,true), csize=dv.getUint32(pos+20,true), fn=dv.getUint16(pos+28,true), ex=dv.getUint16(pos+30,true), cm=dv.getUint16(pos+32,true), local=dv.getUint32(pos+42,true);
+  const name=new TextDecoder().decode(u8.slice(pos+46,pos+46+fn));
+  if(name==="word/document.xml"){
+   const lfn=dv.getUint16(local+26,true), lex=dv.getUint16(local+28,true), start=local+30+lfn+lex, compressed=u8.slice(start,start+csize);
+   let raw;if(method===0)raw=compressed;else if(method===8){if(!("DecompressionStream" in window))throw Error("Trình duyệt chưa hỗ trợ giải nén DOCX. Hãy dùng Chrome hoặc Edge bản mới.");const ds=new DecompressionStream("deflate-raw");raw=await new Response(new Blob([compressed]).stream().pipeThrough(ds)).arrayBuffer();raw=new Uint8Array(raw)}else throw Error("Kiểu nén DOCX chưa được hỗ trợ.");
+   xml=new TextDecoder("utf-8").decode(raw);break;
+  }
+  pos+=46+fn+ex+cm;
+ }
+ if(!xml)throw Error("Không tìm thấy nội dung văn bản trong file Word.");
+ const doc=new DOMParser().parseFromString(xml,"application/xml");
+
+ const paras=[...doc.getElementsByTagName("w:p")].map(p=>{
+  let fullText="";
+  let charStyles=[];
+  const runs=[...p.getElementsByTagName("w:r")];
+  for(const r of runs){
+    const rPr=r.getElementsByTagName("w:rPr")[0];
+    let isMarked=false;
+    if(rPr){
+      const b=rPr.getElementsByTagName("w:b")[0];
+      if(b && b.getAttribute("w:val")!=="false" && b.getAttribute("w:val")!=="0") isMarked=true;
+      const u=rPr.getElementsByTagName("w:u")[0];
+      if(u && u.getAttribute("w:val")!=="none") isMarked=true;
+      const col=rPr.getElementsByTagName("w:color")[0];
+      if(col){
+        const val=(col.getAttribute("w:val")||"").toUpperCase();
+        if(val && val!=="AUTO" && val!=="000000") isMarked=true;
+      }
+      const hl=rPr.getElementsByTagName("w:highlight")[0];
+      if(hl && hl.getAttribute("w:val")!=="none") isMarked=true;
+    }
+    for(const child of r.childNodes){
+      if(child.nodeName==="w:t"){
+        const t=child.textContent||"";
+        fullText+=t;
+        for(let i=0;i<t.length;i++) charStyles.push(isMarked);
+      }else if(child.nodeName==="w:tab"){
+        fullText+="\t";
+        charStyles.push(isMarked);
+      }else if(child.nodeName==="w:br"){
+        fullText+="\n";
+        charStyles.push(isMarked);
+      }
+    }
+  }
+  return {text:fullText.replace(/\u00a0/g," "), styles:charStyles};
+ }).filter(x=>x.text.trim());
+
+ const contentParas=paras.filter(p=>!/^\s*(?:Phần|PHẦN|Chương|CHƯƠNG|Bài|BÀI)\s+[IVX\d]+\s*[.:-]/i.test(p.text.trim()));
+
+ let text="";
+ let styles=[];
+ for(let i=0;i<contentParas.length;i++){
+  if(i>0){text+="\n";styles.push(false);}
+  text+=contentParas[i].text;
+  styles.push(...contentParas[i].styles);
+ }
+
+ const docTitle=paras[0]?.text?.split("\n")[0]?.trim()||"";
+ const docDesc=(paras[1] && !/^\s*(?:Phần|Câu)\s/i.test(paras[1].text.trim())) ? paras[1].text.trim() : "";
+ const end=text.search(/(?:^|\n)\s*II\.\s*Tự\s*luận/i);
+ if(end>=0){text=text.slice(0,end);styles=styles.slice(0,end);}
+
+ const starts=[...text.matchAll(/(?:^|\n)\s*Câu\s*(\d+)\s*[:.]/gi)];
+ const questions=[];
+ let warnings=[];
+ let detectedCount=0;
+
+ for(let k=0;k<starts.length;k++){
+  const begin=starts[k].index;
+  const finish=k+1<starts.length?starts[k+1].index:text.length;
+  const block=text.slice(begin,finish);
+  const blockStyles=styles.slice(begin,finish);
+
+  const head=block.match(/^\s*Câu\s*\d+\s*[:.]\s*/i);
+  if(!head)continue;
+
+  const body=block.slice(head[0].length);
+  const bodyStyles=blockStyles.slice(head[0].length);
+
+  const optRe=/(?:^|\s)(\*?)([A-D])\s*[.)]\s*/g;
+  const matches=[...body.matchAll(optRe)];
+  if(matches.length<4){
+    warnings.push("Câu "+(k+1)+" chưa nhận diện đủ 4 lựa chọn");
+    continue;
+  }
+
+  const firstMatchStart=matches[0].index + (matches[0][0].length - matches[0][0].trimStart().length);
+  const prompt=body.slice(0,firstMatchStart).trim();
+
+  const optionMatches=matches.slice(0,4);
+  const options=[];
+  let correctIdx=null;
+
+  for(let j=0;j<4;j++){
+    const m=optionMatches[j];
+    const hasStar=m[1]==="*";
+    const labelStart=m.index + (m[0].length - m[0].trimStart().length);
+    const contentStart=m.index + m[0].length;
+    const contentEnd=j<3?optionMatches[j+1].index:body.length;
+
+    const optText=body.slice(contentStart,contentEnd).trim().replace(/\s+/g," ");
+    options.push(optText);
+
+    const labelSliceStyles=bodyStyles.slice(labelStart, contentStart);
+    const isLabelMarked=labelSliceStyles.some(Boolean);
+
+    const contentSliceStyles=bodyStyles.slice(contentStart, contentEnd);
+    const markedChars=contentSliceStyles.filter(Boolean).length;
+    const isContentMarked=contentSliceStyles.length>0 && (markedChars / contentSliceStyles.length) > 0.5;
+
+    if(hasStar || isLabelMarked || isContentMarked){
+      correctIdx=j;
+    }
+  }
+
+  if(options.some(x=>!x)){
+    warnings.push("Câu "+(k+1)+" có lựa chọn trống");
+    continue;
+  }
+
+  if(correctIdx!==null) detectedCount++;
+  questions.push({id:id(),type:"mcq",text:prompt,options,correct:correctIdx,explain:""});
+ }
+
+ let note="";
+ if(warnings.length) note+="• Có " + warnings.length + " câu cần kiểm tra lại.\n";
+ if(detectedCount<questions.length){
+  note+="• Còn " + (questions.length-detectedCount) + " câu chưa nhận diện được đáp án (bạn hãy chọn thủ công trong danh sách).";
+ }else{
+  note+="• Tất cả câu hỏi đã được tự động điền sẵn đáp án đúng!";
+ }
+
+ return {questions,detectedCount,docTitle,docDesc,note};
+}
+
+render();
+})();
+</script>
+</body></html>

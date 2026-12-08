@@ -1,0 +1,62 @@
+{
+  "id": "sample-tin8",
+  "title": "Ôn tập Tin học – Bộ câu hỏi mẫu",
+  "subject": "Tin học",
+  "desc": "Một số câu hỏi minh họa các dạng câu hỏi trong EDU QUIZ.",
+  "questions": [
+    {
+      "id": "s1",
+      "type": "mcq",
+      "text": "Thiết bị nào sau đây dùng để nhập dữ liệu vào máy tính?",
+      "options": [
+        "Bàn phím",
+        "Màn hình",
+        "Loa",
+        "Máy chiếu"
+      ],
+      "correct": 0,
+      "explain": "Bàn phím là thiết bị nhập."
+    },
+    {
+      "id": "s2",
+      "type": "tf",
+      "text": "Xác định tính đúng sai của các nhận định sau.",
+      "statements": [
+        {
+          "text": "Internet là mạng máy tính toàn cầu.",
+          "correct": true
+        },
+        {
+          "text": "Mọi thông tin trên Internet đều chính xác.",
+          "correct": false
+        }
+      ],
+      "explain": "Cần kiểm chứng độ tin cậy của thông tin."
+    },
+    {
+      "id": "s3",
+      "type": "fill",
+      "text": "Điền từ thích hợp: Phần mềm bảng tính thường dùng để xử lý ______.",
+      "blanks": [
+        "dữ liệu"
+      ],
+      "explain": "Phần mềm bảng tính hỗ trợ tổ chức và xử lý dữ liệu."
+    },
+    {
+      "id": "s4",
+      "type": "match",
+      "text": "Ghép thao tác với mô tả phù hợp.",
+      "pairs": [
+        {
+          "left": "Lưu tệp",
+          "right": "Ghi dữ liệu vào thiết bị lưu trữ"
+        },
+        {
+          "left": "In",
+          "right": "Đưa nội dung ra giấy"
+        }
+      ],
+      "explain": "Mỗi thao tác có mục đích riêng."
+    }
+  ]
+}
